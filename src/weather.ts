@@ -1,55 +1,133 @@
 import * as T from 'three'
 
-// 独立天气效果：屏幕空间浓雾（复用后期 pass）+ 跟随相机的 GPU 雨幕。
-// 雨滴的循环下落完全在顶点着色器完成，CPU 每帧只更新时间与相机位置。
+// 真实感天气：分层雨幕（近/远两层视差 + 风偏 + 光散射）+ 高度雾在 render.ts 后期通道。
+// 雨滴循环下落全在顶点着色器完成，CPU 每帧只更新时间与相机位置。
 export function createWeather(scene: T.Scene, post: T.ShaderMaterial, lowPower: boolean) {
-  const count = lowPower ? 1900 : 5400
-  const positions = new Float32Array(count * 6)
-  const speeds = new Float32Array(count * 2)
-  let seed = 20261214
+  const layers = lowPower
+    ? [{ count: 1400, radius: 190, len: 3.4, sp: 150, alpha: .30 }]
+    : [
+        { count: 3800, radius: 340, len: 4.6, sp: 205, alpha: .22 },  // 远层：细、慢、淡
+        { count: 1500, radius: 150, len: 7.2, sp: 300, alpha: .42 }   // 近层：粗、快、清晰
+      ]
+  const drops: T.LineSegments[] = []
+  const mats: T.ShaderMaterial[] = []
+  let seed = 77123
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
-  for (let i = 0; i < count; i++) {
-    const x = (rnd() - .5) * 300, z = (rnd() - .5) * 300, y = rnd() * 240
-    const len = 2.6 + rnd() * 3.6, sp = 118 + rnd() * 86, drift = .16 + rnd() * .24
-    const a = i * 6
-    positions[a] = x; positions[a + 1] = y; positions[a + 2] = z
-    positions[a + 3] = x + drift; positions[a + 4] = y + len; positions[a + 5] = z
-    speeds[i * 2] = sp; speeds[i * 2 + 1] = sp
+
+  for (const L of layers) {
+    const p = new Float32Array(L.count * 6)
+    const spd = new Float32Array(L.count)
+    const ph = new Float32Array(L.count)
+    for (let i = 0; i < L.count; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * L.radius
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, y = rnd() * 260
+      const s = L.sp * (.78 + rnd() * .44)
+      const a6 = i * 6
+      p[a6] = x; p[a6 + 1] = y; p[a6 + 2] = z
+      p[a6 + 3] = x; p[a6 + 4] = y + L.len; p[a6 + 5] = z
+      spd[i] = s; ph[i] = rnd()
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.BufferAttribute(p, 3))
+    geo.setAttribute('aSpeed', new T.BufferAttribute(spd, 1))
+    geo.setAttribute('aPhase', new T.BufferAttribute(ph, 1))
+    const mat = new T.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uOpacity: { value: 0 },
+        uTint: { value: new T.Color(0xdbe8f5) },
+        uLight: { value: new T.Vector3(-.69, .058, -.73) },
+        uRadius: { value: L.radius }, uAlpha: { value: L.alpha }
+      },
+      transparent: true, depthWrite: false, blending: T.NormalBlending,
+      vertexShader: `
+        attribute float aSpeed, aPhase;
+        uniform float uTime, uRadius;
+        varying float vFade, vLight;
+        uniform vec3 uLight;
+        void main() {
+          vec3 p = position;
+          float fall = mod(p.y - uTime * aSpeed, 260.0);
+          p.y = fall - 130.0;
+          // 风：越靠近地面偏移越小，带轻微湍流
+          float wind = sin(uTime * 1.3 + aPhase * 31.4) * 0.9 + 1.4;
+          p.x += wind * (130.0 - p.y) * 0.11;
+          p.z += wind * (130.0 - p.y) * 0.04;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float d = -mv.z;
+          vFade = smoothstep(uRadius * 1.25, uRadius * .25, d) * smoothstep(8.0, 30.0, d);
+          vLight = 0.55 + 0.45 * max(dot(normalize(p), uLight), 0.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 uTint;
+        uniform float uOpacity, uAlpha;
+        varying float vFade, vLight;
+        void main() {
+          gl_FragColor = vec4(uTint * vLight, uOpacity * uAlpha * vFade);
+        }`
+    })
+    const line = new T.LineSegments(geo, mat)
+    line.frustumCulled = false
+    line.renderOrder = 850 + layers.indexOf(L)
+    line.visible = false
+    scene.add(line)
+    drops.push(line)
+    mats.push(mat)
   }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.BufferAttribute(positions, 3))
-  geo.setAttribute('aSpeed', new T.BufferAttribute(speeds, 1))
-  const mat = new T.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uTint: { value: new T.Color(0xcbdcf0) }, uOpacity: { value: 0 } },
-    transparent: true, depthWrite: false, blending: T.NormalBlending,
-    vertexShader: `
-      attribute float aSpeed;
-      uniform float uTime;
-      varying float vFade;
-      void main() {
-        vec3 p = position;
-        p.y = mod(p.y - uTime * aSpeed, 240.0) - 120.0;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        vFade = clamp(1.0 - (-mv.z) / 380.0, 0.0, 1.0) * clamp((-mv.z) / 10.0, 0.0, 1.0);
-      }`,
-    fragmentShader: `
-      uniform vec3 uTint;
-      uniform float uOpacity;
-      varying float vFade;
-      void main() { gl_FragColor = vec4(uTint, uOpacity * vFade * 0.5); }`
-  })
-  const rain = new T.LineSegments(geo, mat)
-  rain.frustumCulled = false
-  rain.renderOrder = 850
-  rain.visible = false
-  scene.add(rain)
+
+  // 地面溅射：一圈很淡的小点，制造雨打在地面的层次感
+  const splashCount = lowPower ? 0 : 900
+  let splash: T.Points | undefined, splashMat: T.ShaderMaterial | undefined
+  if (splashCount) {
+    const p = new Float32Array(splashCount * 3)
+    const ph = new Float32Array(splashCount)
+    for (let i = 0; i < splashCount; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 230
+      p[i*3] = Math.cos(a) * r; p[i*3+1] = 0; p[i*3+2] = Math.sin(a) * r
+      ph[i] = rnd()
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.BufferAttribute(p, 3))
+    geo.setAttribute('aPhase', new T.BufferAttribute(ph, 1))
+    splashMat = new T.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uTint: { value: new T.Color(0xcfe0ef) } },
+      transparent: true, depthWrite: false,
+      vertexShader: `
+        attribute float aPhase;
+        uniform float uTime;
+        varying float vFade;
+        void main() {
+          vec3 p = position;
+          float t = fract(uTime * 2.2 + aPhase);
+          p.y = t * 4.0 - t * t * 16.0 + 1.0;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          vFade = (1.0 - t) * smoothstep(260.0, 60.0, -mv.z);
+          gl_PointSize = (1.0 - t) * 4.0;
+        }`,
+      fragmentShader: `
+        uniform vec3 uTint;
+        uniform float uOpacity;
+        varying float vFade;
+        void main() {
+          float d = length(gl_PointCoord - .5);
+          if (d > .5) discard;
+          gl_FragColor = vec4(uTint, uOpacity * vFade * .5 * (1.0 - d * 2.0));
+        }`
+    })
+    splash = new T.Points(geo, splashMat)
+    splash.frustumCulled = false
+    splash.renderOrder = 860
+    splash.visible = false
+    scene.add(splash)
+  }
 
   let fog = false, rainOn = false
   function apply() {
     post.uniforms.storm.value = fog ? 1 : 0
-    mat.uniforms.uOpacity.value = rainOn ? 1 : 0
-    rain.visible = rainOn
+    mats.forEach(m => m.uniforms.uOpacity.value = rainOn ? 1 : 0)
+    drops.forEach(d => d.visible = rainOn)
+    if (splash) { splash.visible = rainOn; if (splashMat) splashMat.uniforms.uOpacity.value = rainOn ? 1 : 0 }
   }
   return {
     get fog() { return fog },
@@ -58,8 +136,10 @@ export function createWeather(scene: T.Scene, post: T.ShaderMaterial, lowPower: 
     toggleRain() { rainOn = !rainOn; apply(); return rainOn },
     update(t: number, camera: T.Camera) {
       if (!rainOn) return
-      mat.uniforms.uTime.value = t
-      rain.position.copy(camera.position)
+      mats.forEach(m => m.uniforms.uTime.value = t)
+      if (splashMat) splashMat.uniforms.uTime.value = t
+      for (const d of drops) d.position.copy(camera.position)
+      if (splash) splash.position.set(camera.position.x, 0, camera.position.z)
     }
   }
 }

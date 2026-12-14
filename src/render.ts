@@ -113,6 +113,9 @@ uniform vec2 pixel;
 uniform float mist, glow, focusDepth, sunset, storm, time;
 uniform vec3 air;
 varying vec2 vUv;
+float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm3(vec3 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*n3(p);p=p*2.07+11.3;a*=.5;}return v;}
 vec3 viewPoint(vec2 uv) {
   vec4 p=invProj*vec4(uv*2.-1.,texture2D(depths,uv).x*2.-1.,1.);
   return p.xyz/p.w;
@@ -144,13 +147,20 @@ void main() {
     fog+=smoothstep(515.,1120.,dist)*.31;
     fog*=1.-smoothstep(245.,840.,invView[3].y)*.94;
     col=mix(col,air,clamp(fog,.0,.82));
-    if(storm>.0){
-      float drift=fract(52.982*fract(dot(floor(gl_FragCoord.xy/3.+vec2(time*7.,-time*4.)),vec2(.06711,.00584))));
-      float sf=1.-exp(-max(-p.z-40.,0.)*.00082);
-      sf+=.26*smoothstep(180.,960.,-p.z)+drift*.045;
-      col=mix(col,air*1.06*(.88+.2*drift),clamp(sf,0.,.94));
-      col*=1.-.14*storm;
-    }
+  }
+  if(storm>.0){
+    float dist=max(-p.z,0.);
+    float n=fbm3(vec3(world.xz*.0022+vec2(time*.011,-time*.007),time*.016));
+    float ground=exp(-max(world.y-6.,0.)*.0038);
+    float dens=storm*(.22+.78*n)*(.35+.65*ground);
+    float nf=1.-exp(-max(dist-45.,0.)*dens*.0019);
+    float ff=smoothstep(1400.,4200.,dist)*storm*.58;
+    float f=mix(nf,max(nf,ff),smoothstep(1200.,3000.,dist));
+    vec3 sdir=normalize(vec3(-.69,.058,-.73));
+    float sd=max(dot(normalize(mat3(invView)*p),sdir),0.);
+    vec3 fc=mix(air*.8,air*1.25+vec3(.2,.14,.07)*sd,pow(sd,1.6)*.7);
+    fc*=.88+.24*n;
+    col=mix(col,fc,clamp(f,.0,.97));
   }
   vec3 dir=normalize(mat3(invView)*p);
   float light=length(dir-normalize(vec3(-.69,.058,-.73)));
