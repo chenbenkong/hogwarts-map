@@ -2,7 +2,7 @@
   <img src="public/crest.svg" alt="霍格沃茨地图徽记" width="96" />
 </p>
 <h1 align="center">霍格沃茨魔法学校 3D 校园地图</h1>
-<p align="center"><a href="https://hogwarts.yu3jia.top/">打开校园地图</a></p>
+<p align="center"><a href="https://chenbenkong.github.io/hogwarts-map/">打开校园地图（本仓库 GitHub Pages 部署）</a> · <a href="https://hogwarts.yu3jia.top/">原项目站点</a></p>
 
 从黑湖的船屋出发，沿崖壁石阶走到礼堂，或从天文塔俯瞰整个校园。这幅非官方互动地图以 Three.js、WebGL 2、TypeScript 和 Vite 构建，收录了城堡与周边的 25 个地点。
 
@@ -21,6 +21,7 @@ npm run dev
 
 - `npm run build` 执行类型检查，生成可直接托管的 `dist/`。运行 `npm run preview` 可预览生产构建。
 - 在 Vercel 导入仓库时，将生产分支设为 `main`。仓库中的 [`vercel.json`](vercel.json) 指定了安装命令、构建命令和输出目录。连接后，推送到 `main` 会自动发布，其他分支可预览。
+- GitHub Pages：仓库内的 [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) 在推送到 `main` 时用 Node.js 24 执行 `npm ci` 与 `npm run build`，并把 `dist/` 发布到 <https://chenbenkong.github.io/hogwarts-map/>。
 - `npm run offline` 在项目根目录生成 `霍格沃茨地图.html`。双击即可离线浏览，贴图、字体和音效均随文件提供。
 
 ## 浏览地图
@@ -69,5 +70,7 @@ npm run dev
 - Poly Haven 的 [Castle Wall Slates](https://polyhaven.com/a/castle_wall_slates)、[Mossy Rock](https://polyhaven.com/a/mossy_rock)、[Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) 和 [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) 以 [CC0](https://polyhaven.com/license) 提供，已转码为 WebP。
 
 ## 许可
+
+本仓库是 [NemoArce2007/hogwarts-map](https://github.com/NemoArce2007/hogwarts-map) 的副本，仅新增 GitHub Pages 部署流程与站点地址；原始版权归原作者所有。
 
 项目原创源代码采用 [MIT 许可](LICENSE)。Three.js、Lucide、Cinzel 和 Noto Serif SC 的许可文本见 [public/](public/)。第三方素材和赞助商品牌标志保留各自的许可与权利。霍格沃茨等相关名称归各自的权利人所有。
