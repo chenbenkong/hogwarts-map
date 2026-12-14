@@ -74,9 +74,10 @@ function lake() {
   water.rotation.x=-Math.PI/2
   const mat=water.material
   mat.uniforms.deep={value:new T.Color(0x203949)}
+  mat.uniforms.rain={value:0}
   mat.fragmentShader=`uniform vec3 deep;
     uniform sampler2D mirrorSampler,normalSampler;
-    uniform float time;
+    uniform float time, rain;
     varying vec4 mirrorCoord, worldPosition;
     #include <common>
     #include <fog_pars_fragment>
@@ -86,10 +87,19 @@ function lake() {
       vec2 wave=texture2D(normalSampler,st*.008+time*.0017).rg-.5;
       wave+=texture2D(normalSampler,st*.0026-time*.0014).rg-.5;
       wave+=texture2D(normalSampler,st*.022+time*.0031).rg*.58-.29;
+      if(rain>0.0){
+        vec2 gv=st*.045, id=floor(gv), f=fract(gv)-.5;
+        float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);
+        float ph=fract(time*1.7+h), r=length(f);
+        float ring=sin((r-ph*.55)*46.)*exp(-r*7.)*(1.-ph);
+        wave+=normalize(f+1e-4)*ring*.075*rain;
+      }
       vec2 q=mirrorCoord.xy/mirrorCoord.w;
       q+=wave*vec2(.007,.028)*(.9+.5*abs(view.y));
       vec3 refl=texture2D(mirrorSampler,q).rgb;
       float f=.19+.68*pow(1.-abs(view.y),2.);
+      f*=1.-.42*rain;
+      refl=mix(refl,deep*1.35,rain*.38);
       gl_FragColor=vec4(mix(deep*(.93+.46*wave.y),refl*vec3(.78,.88,.98),f),1.);
       #include <fog_fragment>
     }`
@@ -152,8 +162,8 @@ void main() {
     float dist=max(-p.z,0.);
     float n=fbm3(vec3(world.xz*.0022+vec2(time*.011,-time*.007),time*.016));
     float ground=exp(-max(world.y-6.,0.)*.0038);
-    float dens=storm*(.22+.78*n)*(.35+.65*ground);
-    float nf=1.-exp(-max(dist-45.,0.)*dens*.0019);
+    float dens=storm*(.22+.78*n)*(.42+.58*ground);
+    float nf=1.-exp(-max(dist-45.,0.)*dens*.0026);
     float ff=smoothstep(1400.,4200.,dist)*storm*.58;
     float f=mix(nf,max(nf,ff),smoothstep(1200.,3000.,dist));
     vec3 sdir=normalize(vec3(-.69,.058,-.73));
@@ -257,7 +267,7 @@ export async function createRenderer(host:HTMLElement) {
     water.material.uniforms.deep.value.setHex(mode==='night'?0x0d1b2b:mode==='dusk'?0x20384a:0x315767)
   }
   tint(mats.palette,'dusk')
-  const weather=createWeather(scene,post,mobile)
+  const weather=createWeather(scene,post,water as any,mobile)
   host.prepend(renderer.domElement)
   function resize(w:number,h:number) {
     camera.aspect=w/h

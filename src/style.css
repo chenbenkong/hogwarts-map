@@ -64,6 +64,8 @@ kbd{font:14px/19px Georgia,serif;border-radius:5px;border:1px solid #ffda9152;co
 .phases button{color:#eedcbc;width:101px;gap:10px;font:550 15px var(--serif);letter-spacing:.08em;border-radius:5px;height:100%}
 .phases button[aria-pressed=true]{background:linear-gradient(113deg,#c9a065,#f2d9a5 55%,#d6b279);color:#231c15;font-weight:750;box-shadow:inset 0 0 0 1px #ffe5af99}
 .round[aria-pressed=true]{border-color:#f4d08f;color:var(--pale);background:#37404b}
+.round em[data-level]{position:absolute;right:-4px;bottom:-4px;min-width:15px;height:15px;padding:0 2px;border-radius:8px;background:#e9c582;color:#201a12;font:700 10px/15px var(--roman);font-style:normal;text-align:center;box-shadow:0 1px 4px #0007}
+.tools button{position:relative}
 @media(hover:hover){
   nav button:hover,.tools button:hover,#index:hover,.phases button:hover{background-color:#304152;border-color:var(--gold);color:#fff2cb;box-shadow:0 2px 15px #0307106b,inset 0 0 12px #e3b76b1c}
   .phases button[aria-pressed=true]:hover{color:#211b13}

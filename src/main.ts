@@ -4,8 +4,10 @@ import { createRenderer, type Phase } from './render'
 import { navigation } from './navigation'
 import { byId, type Place } from './places'
 import { labels } from './labels'
-import { shell, catalogue, article, el, switchIcon, AudioLines, VolumeX, Castle, MapIcon, Eye, EyeOff, Maximize, Minimize } from './interface'
+import { shell, catalogue, article, el, switchIcon, AudioLines, VolumeX, Castle, MapIcon, Eye, EyeOff, Maximize, Minimize, CloudFog, CloudRain } from './interface'
 import { soundscape } from './audio'
+
+const levelMark=(level:number)=>level>0?'<em data-level>'+level+'</em>':''
 
 async function start() {
   shell()
@@ -69,16 +71,22 @@ async function start() {
     switchIcon('pins',showLabels?Eye:EyeOff,showLabels?'隐藏地名':'显示地名',!showLabels)
     nav.update()
   }
-  el('fog').onclick=()=>{
-    const on=engine.weather.toggleFog()
-    switchIcon('fog',on?Eye:EyeOff,on?'关闭大雾':'开启大雾',on)
-    document.body.classList.toggle('foggy',on)
+  function setFog(){
+    const level=engine.weather.cycleFog()
+    const btn=el('fog')
+    switchIcon('fog',level?CloudFog:EyeOff,level?'大雾 '+level+'/3（点击加强）':'开启大雾',!!level)
+    btn.insertAdjacentHTML('beforeend',levelMark(level))
+    document.body.classList.toggle('foggy',!!level)
   }
-  el('storm').onclick=()=>{
-    const on=engine.weather.toggleRain()
-    switchIcon('storm',on?Eye:EyeOff,on?'关闭暴雨':'开启暴雨',on)
-    document.body.classList.toggle('stormy',on)
+  function setRain(){
+    const level=engine.weather.cycleRain()
+    const btn=el('storm')
+    switchIcon('storm',level?CloudRain:EyeOff,level?'暴雨 '+level+'/3（点击加强）':'开启暴雨',!!level)
+    btn.insertAdjacentHTML('beforeend',levelMark(level))
+    document.body.classList.toggle('stormy',!!level)
   }
+  el('fog').onclick=setFog
+  el('storm').onclick=setRain
   el('music').onclick=async()=>{
     music=!music
     await sound(music)

@@ -76,7 +76,7 @@ export function shell(){
       <div class="key">${icon(Move)}触屏上单指旋转，双指平移或缩放</div>
       <div class="key">${icon(MousePointerClick)}点建筑或地名，查看地点故事</div>
       <div class="key">${icon(MapIcon)}按 M 俯视地图，按 L 隐藏或显示地名</div>
-      <div class="key">${icon(CloudFog)}按 G 切换大雾，按 R 切换暴雨，两者可叠加</div>
+      <div class="key">${icon(CloudFog)}按 G 切换大雾，按 R 切换暴雨；每次点击循环 关→弱→中→强，两者可叠加</div>
       <div class="rule"></div>
       <p>这是一幅非官方的霍格沃茨三维地图。城堡参考电影后期的微缩模型，场地、尺度和部分建筑位置为艺术推演。</p>
       <p class="references"><a target="_blank" rel="noopener" href="https://hogwarts4d.home.blog/tag/plan-view/">布局参考</a> · <a target="_blank" rel="noopener" href="https://polyhaven.com/">Poly Haven 贴图</a> · Three.js</p>
@@ -89,7 +89,7 @@ export function switchIcon(id:string,symbol:IconNode,title:string,state:boolean)
   node.title=title;node.setAttribute('aria-label',title);node.setAttribute('aria-pressed',String(state))
   node.innerHTML=icon(symbol)
 }
-export { AudioLines, Minimize, Maximize, Eye, EyeOff, Castle, MapIcon, VolumeX }
+export { AudioLines, Minimize, Maximize, Eye, EyeOff, Castle, MapIcon, VolumeX, CloudFog, CloudRain }
 
 export function catalogue(onSelect:(p:Place)=>void) {
   const box=el('drawer'),input=el('query') as HTMLInputElement
