@@ -26,6 +26,12 @@ npm run dev
 
 ## 浏览地图
 
+### 天气效果与性能
+
+- 右下角工具栏的「大雾」(G) 与「暴雨」(R) 是相互独立的开关，可单独使用或叠加；大雾在后期通道中按深度散射，暴雨为 GPU 雨幕，切换无需重新加载。
+- 加载链路：四张贴图通过 `link rel=preload` 并行预取，Service Worker 对带哈希的静态资源使用缓存优先，重复访问更快；移动/低配设备自动对贴图降采样并降低各向异性。
+- 本仓库为 [NemoArce2007/hogwarts-map](https://github.com/NemoArce2007/hogwarts-map) 的副本，新增天气开关与加载优化；原始版权归原作者所有。
+
 - 左键拖动旋转，右键拖动平移，滚轮缩放。触屏单指旋转，双指平移或缩放。
 - 点建筑、场地或地名查看地点介绍，使用卡片底部的前后地点继续浏览。
 - 从地点索引浏览 25 个地点，也可以按 `/` 搜索中英文名称或别称。选中地点后，地址末尾会保留该点位，例如[天文塔](https://hogwarts.yu3jia.top/#astronomy)。
@@ -70,7 +76,5 @@ npm run dev
 - Poly Haven 的 [Castle Wall Slates](https://polyhaven.com/a/castle_wall_slates)、[Mossy Rock](https://polyhaven.com/a/mossy_rock)、[Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) 和 [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) 以 [CC0](https://polyhaven.com/license) 提供，已转码为 WebP。
 
 ## 许可
-
-本仓库是 [NemoArce2007/hogwarts-map](https://github.com/NemoArce2007/hogwarts-map) 的副本，仅新增 GitHub Pages 部署流程与站点地址；原始版权归原作者所有。
 
 项目原创源代码采用 [MIT 许可](LICENSE)。Three.js、Lucide、Cinzel 和 Noto Serif SC 的许可文本见 [public/](public/)。第三方素材和赞助商品牌标志保留各自的许可与权利。霍格沃茨等相关名称归各自的权利人所有。

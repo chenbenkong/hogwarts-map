@@ -5,6 +5,7 @@ import { materials, type Materials } from './materials'
 import { castle } from './castle'
 import { landscape } from './land'
 import { random } from './geometry'
+import { createWeather } from './weather'
 
 export type Phase = 'day'|'dusk'|'night'
 const lighting = {
@@ -109,7 +110,7 @@ const grade=`
 uniform sampler2D frame, depths, halo;
 uniform mat4 invView, invProj;
 uniform vec2 pixel;
-uniform float mist, glow, focusDepth, sunset;
+uniform float mist, glow, focusDepth, sunset, storm, time;
 uniform vec3 air;
 varying vec2 vUv;
 vec3 viewPoint(vec2 uv) {
@@ -143,6 +144,13 @@ void main() {
     fog+=smoothstep(515.,1120.,dist)*.31;
     fog*=1.-smoothstep(245.,840.,invView[3].y)*.94;
     col=mix(col,air,clamp(fog,.0,.82));
+    if(storm>.0){
+      float drift=fract(52.982*fract(dot(floor(gl_FragCoord.xy/3.+vec2(time*7.,-time*4.)),vec2(.06711,.00584))));
+      float sf=1.-exp(-max(-p.z-40.,0.)*.00082);
+      sf+=.26*smoothstep(180.,960.,-p.z)+drift*.045;
+      col=mix(col,air*1.06*(.88+.2*drift),clamp(sf,0.,.94));
+      col*=1.-.14*storm;
+    }
   }
   vec3 dir=normalize(mat3(invView)*p);
   float light=length(dir-normalize(vec3(-.69,.058,-.73)));
@@ -219,7 +227,7 @@ export async function createRenderer(host:HTMLElement) {
   const post=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:grade,
     uniforms:{frame:{value:rt.texture},depths:{value:rt.depthTexture},halo:{value:blurred.texture},
       invProj:{value:camera.projectionMatrixInverse},invView:{value:camera.matrixWorld},
-      pixel:{value:new T.Vector2()},mist:{value:.2},glow:{value:.4},focusDepth:{value:575},sunset:{value:1},air:{value:new T.Color()}}
+      pixel:{value:new T.Vector2()},mist:{value:.2},glow:{value:.4},focusDepth:{value:575},sunset:{value:1},air:{value:new T.Color()},storm:{value:0},time:{value:0}}
   })
   const quad=new FullScreenQuad(post)
   const tint=(palette:Materials['palette'],mode:Phase)=>{
@@ -239,6 +247,7 @@ export async function createRenderer(host:HTMLElement) {
     water.material.uniforms.deep.value.setHex(mode==='night'?0x0d1b2b:mode==='dusk'?0x20384a:0x315767)
   }
   tint(mats.palette,'dusk')
+  const weather=createWeather(scene,post,mobile)
   host.prepend(renderer.domElement)
   function resize(w:number,h:number) {
     camera.aspect=w/h
@@ -254,6 +263,8 @@ export async function createRenderer(host:HTMLElement) {
   }
   function draw(t:number,distance:number){
     post.uniforms.focusDepth.value=distance
+    post.uniforms.time.value=t
+    weather.update(t,camera)
     water.material.uniforms.time.value=t
     const fog=scene.fog as T.Fog
     fog.near=Math.max(675,camera.position.y+100,distance+115)
@@ -274,5 +285,5 @@ export async function createRenderer(host:HTMLElement) {
     renderer.setRenderTarget(null)
     quad.render(renderer)
   }
-  return {canvas:renderer.domElement,draw,resize,camera,locations,terrain,phase:(p:Phase)=>tint(mats.palette,p)}
+  return {canvas:renderer.domElement,draw,resize,camera,locations,terrain,weather,phase:(p:Phase)=>tint(mats.palette,p)}
 }

@@ -1,7 +1,7 @@
 import {
   AudioLines, BookOpen, ChevronLeft, ChevronRight, CircleHelp, createElement, Eye, EyeOff,
   Maximize, Minimize, Minus, MoonStar, Plus, Search, Sun, Sunset, Map as MapIcon, Castle, X, VolumeX,
-  Crosshair, Mouse, MousePointerClick, Rotate3d, Move, type IconNode
+  Crosshair, Mouse, MousePointerClick, Rotate3d, Move, CloudFog, CloudRain, type IconNode
 } from 'lucide'
 import { crestURL } from './assets'
 import { places, regions, symbols, type Place } from './places'
@@ -55,6 +55,8 @@ export function shell(){
     </div>
     <div class="tools">
       ${button('pins','隐藏地名',Eye,'L')}
+      ${button('fog','开启大雾',CloudFog,'G')}
+      ${button('storm','开启暴雨',CloudRain,'R')}
       ${button('plan','俯视地图',MapIcon,'M')}
       ${button('home','返回全景',Crosshair,'H')}
       <div class="zoom">${button('plus','放大',Plus,'+')}${button('minus','缩小',Minus,'−')}</div>
@@ -74,6 +76,7 @@ export function shell(){
       <div class="key">${icon(Move)}触屏上单指旋转，双指平移或缩放</div>
       <div class="key">${icon(MousePointerClick)}点建筑或地名，查看地点故事</div>
       <div class="key">${icon(MapIcon)}按 M 俯视地图，按 L 隐藏或显示地名</div>
+      <div class="key">${icon(CloudFog)}按 G 切换大雾，按 R 切换暴雨，两者可叠加</div>
       <div class="rule"></div>
       <p>这是一幅非官方的霍格沃茨三维地图。城堡参考电影后期的微缩模型，场地、尺度和部分建筑位置为艺术推演。</p>
       <p class="references"><a target="_blank" rel="noopener" href="https://hogwarts4d.home.blog/tag/plan-view/">布局参考</a> · <a target="_blank" rel="noopener" href="https://polyhaven.com/">Poly Haven 贴图</a> · Three.js</p>

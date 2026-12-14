@@ -9,6 +9,7 @@ import { soundscape } from './audio'
 
 async function start() {
   shell()
+  if('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js',document.baseURI)).catch(()=>{})
   const engine=await createRenderer(el('map'))
   let current:Place|undefined
   let showLabels=true, top=false, music=false
@@ -68,6 +69,16 @@ async function start() {
     switchIcon('pins',showLabels?Eye:EyeOff,showLabels?'隐藏地名':'显示地名',!showLabels)
     nav.update()
   }
+  el('fog').onclick=()=>{
+    const on=engine.weather.toggleFog()
+    switchIcon('fog',on?Eye:EyeOff,on?'关闭大雾':'开启大雾',on)
+    document.body.classList.toggle('foggy',on)
+  }
+  el('storm').onclick=()=>{
+    const on=engine.weather.toggleRain()
+    switchIcon('storm',on?Eye:EyeOff,on?'关闭暴雨':'开启暴雨',on)
+    document.body.classList.toggle('stormy',on)
+  }
   el('music').onclick=async()=>{
     music=!music
     await sound(music)
@@ -95,7 +106,7 @@ async function start() {
       return
     }
     if(e.target instanceof HTMLInputElement)return
-    const action:Record<string,string>={'/':'search','?':'help','m':'plan','h':'home','f':'full','n':'compass','l':'pins','+':'plus','=':'plus','-':'minus'}
+    const action:Record<string,string>={'/':'search','?':'help','m':'plan','h':'home','f':'full','n':'compass','l':'pins','g':'fog','r':'storm','+':'plus','=':'plus','-':'minus'}
     const key=action[e.key.toLowerCase()]
     if(key){e.preventDefault();el(key).click();return}
     if(!el('drawer').hidden)return

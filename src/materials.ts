@@ -118,11 +118,21 @@ function dial() {
 
 export async function materials() {
   const loader=new T.TextureLoader()
-  const [wall,rock,grass,sky]=await Promise.all(['ashlar','cliff','meadow','sky'].map(async file=>{
-    const t=await loader.loadAsync(textureURL(file))
+  const low=matchMedia('(max-width: 760px)').matches||
+    (navigator.hardwareConcurrency??8)<=4||((navigator as Navigator&{deviceMemory?:number}).deviceMemory??8)<=4
+  const [wall,rock,grass,sky]:T.Texture[]=await Promise.all(['ashlar','cliff','meadow','sky'].map(async file=>{
+    let t=await loader.loadAsync(textureURL(file))
+    if(low&&t.image&&t.image.width>512){
+      const img=t.image as HTMLImageElement
+      const w=Math.min(512,img.width),h=Math.round(img.height*w/img.width)
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h
+      cv.getContext('2d')!.drawImage(img,0,0,w,h)
+      t=new T.CanvasTexture(cv) as unknown as typeof t
+    }
     t.colorSpace=T.SRGBColorSpace
     t.wrapS=t.wrapT=T.RepeatWrapping
-    t.anisotropy=file==='sky'?1:4
+    t.anisotropy=low?1:file==='sky'?1:4
+    t.generateMipmaps=true
     return t
   }))
   const roof=slate()
